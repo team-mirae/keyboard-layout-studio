@@ -1,0 +1,35 @@
+# keyboard-studio: the studio web app plus a server-side layout store and an MCP endpoint.
+# Build from the repository root: docker compose -f mcp-server/compose.yaml up -d --build
+# Both ports are published on loopback only; put your own reverse proxy in front of them:
+# - 8850: studio web app, OAuth consent and Connections pages (keep this private to your own devices)
+# - 8851: /mcp and the OAuth machine endpoints (the address MCP clients connect to)
+name: keyboard-studio
+services:
+  studio:
+    build:
+      context: ..
+      dockerfile: mcp-server/Dockerfile
+      args:
+        KS_VERSION: ${KS_VERSION:-dev}
+    image: keyboard-studio:local
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 128
+    environment:
+      APP_HOST: ${APP_HOST:-localhost}                # host name of the private app
+      PUBLIC_HOSTS: ${PUBLIC_HOSTS:-localhost}        # comma-separated public host names for /mcp
+      OWNER_PEER_RE: ${OWNER_PEER_RE:-^127\.0\.0\.1$} # X-CS-Peer addresses allowed on the app
+    ports:
+      - "127.0.0.1:8850:8850"
+      - "127.0.0.1:8851:8851"
+    volumes:
+      - ./data:/data
+    stop_grace_period: 10s
